@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CIN and LLPIN decoder</title>
+<meta name="claude:search" content="Paste Indian company CINs and LLP LLPINs, one per line, to check their format and read what each encodes: listing status, state, incorporation year and company type. A bulk validator with colour-coded segments for each CIN.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#14282c;--dim:#4f676c;--line:#d3dfe0;--go:#1b5a85;--bad:#b3261e;--a:#cfe8ff;--b:#e6dcff;--c:#ffe3b0;--d:#cdefd2;--e:#ffd6dd;--f:#e2e8ea;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1b1e;--card:#172629;--ink:#e6f0f0;--dim:#9db2b6;--line:#2c4145;--go:#5cc8c0;--bad:#ff8a80;--a:#1d4368;--b:#41346b;--c:#62480f;--d:#1f5230;--e:#6a2a38;--f:#34474c;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1b1e;--card:#172629;--ink:#e6f0f0;--dim:#9db2b6;--line:#2c4145;--go:#5cc8c0;--bad:#ff8a80;--a:#1d4368;--b:#41346b;--c:#62480f;--d:#1f5230;--e:#6a2a38;--f:#34474c;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:32px 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+header{grid-column:1/-1;background:#102f4a;color:#fff;border-radius:10px;padding:clamp(20px,4vw,36px);border-bottom:4px solid #c9a24b}h1{margin:0 0 10px;font-size:clamp(1.6rem,5vw,2.25rem);font-weight:600;line-height:1.2;letter-spacing:-.01em}header p{color:#dce7f0}header .fine{font-size:.85rem;color:#b4c6d6;border-top:1px solid #ffffff33;padding-top:12px;margin:16px 0 0}
+p{margin:0 0 8px;color:var(--dim);max-width:65ch}
+@media(min-width:860px){main{grid-template-columns:380px minmax(0,1fr)}section.in{position:sticky;top:16px;align-self:start}}
+label{display:block;font-weight:600;margin-bottom:6px}
+textarea,.id{font-family:"IBM Plex Mono",ui-monospace,monospace}
+textarea{width:100%;height:220px;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:16px}
+button{font:600 .95rem "IBM Plex Sans",system-ui,sans-serif;min-height:44px;padding:8px 16px;margin:8px 8px 0 0;border:1px solid var(--go);border-radius:8px;background:transparent;color:var(--go);cursor:pointer}
+button[aria-pressed=true],#go{background:var(--go);color:var(--bg)}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+#sum{font-weight:600;font-size:1.1rem}
+article,.empty{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-top:12px}
+article.no{border-color:var(--bad)}
+.head{display:flex;justify-content:space-between;gap:8px;font-size:.85rem;color:var(--dim);margin-bottom:6px}
+.ok{color:var(--go);font-weight:600}.no .ok{color:var(--bad)}
+.id{font-size:clamp(.95rem,4.2vw,1.2rem);overflow-wrap:anywhere}
+.id span{display:inline-block;padding:3px 2px;margin:0 2px 2px 0;border-radius:3px}
+.id .x{outline:2px solid var(--bad);outline-offset:-2px}
+dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin:12px 0 0}
+dt{font-size:.8rem;color:var(--dim)}dd{margin:0;font-weight:600}
+ul{margin:8px 0 0;padding-left:20px;color:var(--bad);overflow-wrap:anywhere}
+.note{font-size:.88rem;margin:10px 0 0}
+.key{list-style:none;padding:0;color:var(--ink)}.key li{display:flex;gap:10px;align-items:center;margin-top:8px}
+.key b{font:500 .95rem "IBM Plex Mono",monospace;padding:2px 6px;border-radius:3px;min-width:76px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<header><h1>CIN and LLPIN Decoder</h1>
+<p>Validate and interpret Indian Corporate Identity Numbers and LLP Identification Numbers in bulk. Enter one number per line, then press Enter to view the results.</p>
+<p class="fine">Checks cover format only. Please verify registration and status on the MCA portal.</p></header>
+<section class="in"><label for="in">CINs and LLPINs, one per line</label>
+<textarea id="in" spellcheck="false" autocapitalize="characters" autocomplete="off" placeholder="L17110MH1973PLC019786&#10;AAA-1234"></textarea>
+<button id="go">Show results</button><button id="ex">Try an example</button><button id="clear">Clear</button><p class="note">Press Enter to show results, or Shift + Enter for a new line. On a phone, tap Show results.</p></section>
+<section aria-label="Results"><div id="sum" role="status"></div><div id="bar"></div><div id="out"></div></section>
+</main>
+<script>
+const STATES={AN:"Andaman and Nicobar Islands",AP:"Andhra Pradesh",AR:"Arunachal Pradesh",AS:"Assam",BR:"Bihar",CH:"Chandigarh",CT:"Chhattisgarh",CG:"Chhattisgarh",DN:"Dadra and Nagar Haveli",DD:"Daman and Diu",DL:"Delhi",GA:"Goa",GJ:"Gujarat",HR:"Haryana",HP:"Himachal Pradesh",JK:"Jammu and Kashmir",JH:"Jharkhand",KA:"Karnataka",KL:"Kerala",LA:"Ladakh",LD:"Lakshadweep",MP:"Madhya Pradesh",MH:"Maharashtra",MN:"Manipur",ML:"Meghalaya",MZ:"Mizoram",NL:"Nagaland",OR:"Odisha",OD:"Odisha",PY:"Puducherry",PB:"Punjab",RJ:"Rajasthan",SK:"Sikkim",TN:"Tamil Nadu",TG:"Telangana",TS:"Telangana",TR:"Tripura",UP:"Uttar Pradesh",UR:"Uttarakhand",UK:"Uttarakhand",UT:"Uttarakhand",WB:"West Bengal"};
+const TYPES={PTC:["Private company","Private limited"],PLC:["Public company","Public limited"],OPC:["One-person company","Single member"],GOI:["Government company","Central government"],SGC:["Government company","State government"],NPL:["Section 8 company","Not-for-profit"],FTC:["Private company","Subsidiary of a foreign company"],FLC:["Public company","Financial lease or foreign subsidiary (references differ)"],GAP:["Public company","General association"],GAT:["Private company","General association"],ULL:["Public company","Unlimited liability"],ULT:["Private company","Unlimited liability"]};
+const YEAR=new Date().getFullYear();
+const PARTS=[
+ [0,1,"a","Character 1 must be L (listed) or U (unlisted)",s=>/^[LU]$/.test(s)],
+ [1,6,"b","Characters 2–6 (industry code) must be 5 digits",s=>/^\d{5}$/.test(s)],
+ [6,8,"c","Characters 7–8 must be a known state code",s=>s in STATES],
+ [8,12,"d","Characters 9–12 must be a year from 1850 to "+YEAR,s=>/^\d{4}$/.test(s)&&s>=1850&&s<=YEAR],
+ [12,15,"e","Characters 13–15 must be a known company type",s=>s in TYPES],
+ [15,21,"f","Characters 16–21 (registration number) must be 6 digits",s=>/^\d{6}$/.test(s)]];
+
+function decode(raw){
+  const v=raw.trim().toUpperCase(),errors=[],notes=[];
+  if(/^[A-Z]{3}-\d{4}$/.test(v))return{v,ok:true,errors,notes:["An LLPIN doesn’t encode state, year or listing status. Look those up on the MCA portal."],
+    fields:{Entity:"LLP",Listing:"Not applicable","State":"Not in the number","Year of incorporation":"Not in the number","Company type":"Not applicable (LLP)"}};
+  if(v.includes("-")||v.length<=9){
+    if(/\s/.test(v))errors.push("Remove the spaces.");
+    if(!v.includes("-"))errors.push("An LLPIN needs a hyphen after the 3 letters, like AAA-1234. A CIN has 21 characters.");
+    else{const [a,...r]=v.split("-");
+      if(!/^[A-Z]{3}$/.test(a))errors.push("Before the hyphen there must be exactly 3 letters; found “"+a+"”.");
+      if(r.length!==1||!/^\d{4}$/.test(r[0]))errors.push("After the hyphen there must be exactly 4 digits; found “"+r.join("-")+"”.");}
+    return{v,ok:false,errors,notes,looks:"LLP"};
+  }
+  const bad=PARTS.filter(([i,j,,,test])=>!test(v.slice(i,j)));
+  if(/[^A-Z0-9]/.test(v))errors.push("Contains spaces or symbols; a CIN uses only letters and digits.");
+  if(v.length!==21)errors.push("Has "+v.length+" characters; a CIN has exactly 21.");
+  (v.length===21?bad:bad.slice(0,1)).forEach(([i,j,,msg])=>errors.push(msg+"; found “"+v.slice(i,j)+"”."));
+  if(errors.length){
+    if(bad.some(([i,j])=>[1,8,15].includes(i)&&v.slice(i,j).includes("O")))notes.push("Check for the letter O typed in place of zero.");
+    return{v,ok:false,errors,notes,looks:"Company",split:v.length===21};
+  }
+  const type=v.slice(12,15),listed=v[0]==="L";
+  if(listed&&["OPC","PTC"].includes(type))notes.push("Unusual: marked listed, but this type is normally unlisted as to shares. Verify on MCA.");
+  return{v,ok:true,errors,notes,split:true,fields:{Entity:"Company",Listing:listed?"Listed":"Unlisted",State:STATES[v.slice(6,8)],"Year of incorporation":v.slice(8,12),"Company type":TYPES[type][0],"Industry code":v.slice(1,6),"Registration number":v.slice(15)}};
+}
+
+const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
+const $=id=>document.getElementById(id),box=$("in"),out=$("out"),bar=$("bar"),STEP=50;
+let rows=[],onlyBad=false,shown=STEP,timer;
+const KEY=[["a","L","Listed (L) or unlisted (U)"],["b","17110","Industry code"],["c","MH","State"],["d","1973","Year of incorporation"],["e","PLC","Company type"],["f","019786","Registration number"]];
+function empty(){
+  const d=el("div",null,"empty"),ul=el("ul",null,"key");
+  d.append(el("strong","How to read a CIN"),el("p","An example, part by part. An LLPIN looks like AAA-1234."));
+  KEY.forEach(([c,t,m])=>{const li=el("li"),b=el("b",t);b.style.background="var(--"+c+")";li.append(b,el("span",m));ul.append(li)});
+  d.append(ul);return d;
+}
+function card(r){
+  const a=el("article",null,r.ok?"":"no"),head=el("div",null,"head"),id=el("div",null,"id");
+  head.append(el("span","Line "+r.line),el("span",r.ok?"✓ Valid format":"✕ Invalid","ok"));
+  if(r.split)PARTS.forEach(([i,j,c,,test])=>{const t=r.v.slice(i,j),s=el("span",t,test(t)?"":"x");s.style.background="var(--"+c+")";id.append(s)});
+  else id.textContent=r.v;
+  a.append(head,id);
+  if(r.fields){const dl=el("dl");for(const [k,v] of Object.entries(r.fields)){const d=el("div");d.append(el("dt",k),el("dd",v));dl.append(d)}a.append(dl)}
+  if(r.errors.length){const ul=el("ul");r.errors.forEach(e=>ul.append(el("li",e)));a.append(ul)}
+  r.notes.forEach(n=>a.append(el("p",n,"note")));
+  return a;
+}
+function button(text,fn,on){const b=el("button",text);if(on!=null)b.setAttribute("aria-pressed",on);b.onclick=fn;return b}
+function draw(){
+  out.textContent="";bar.textContent="";
+  const bad=rows.filter(r=>!r.ok).length;
+  $("sum").textContent=rows.length?rows.length+" checked: "+(rows.length-bad)+" valid, "+bad+" invalid":"";
+  if(!rows.length){out.append(empty());return}
+  if(!bad)onlyBad=false;
+  if(bad)bar.append(button("All",()=>{onlyBad=false;shown=STEP;draw()},!onlyBad),button("Invalid only ("+bad+")",()=>{onlyBad=true;shown=STEP;draw()},onlyBad));
+  const list=onlyBad?rows.filter(r=>!r.ok):rows;
+  list.slice(0,shown).forEach(r=>out.append(card(r)));
+  if(list.length>shown)out.append(button("Show more ("+(list.length-shown)+" left)",()=>{shown+=STEP;draw()}));
+}
+function run(){
+  rows=[];shown=STEP;
+  box.value.split("\n").forEach((l,i)=>{
+    const t=l.trim();if(!t)return;
+    const r=t.length>40?{v:t.slice(0,40)+"…",ok:false,errors:["This line has "+t.length+" characters. A CIN has 21 and an LLPIN has 8. Put each number on its own line."],notes:[]}:decode(t);
+    r.line=i+1;rows.push(r);
+  });
+  draw();
+}
+$("go").onclick=run;
+box.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&!matchMedia("(pointer:coarse)").matches){e.preventDefault();run()}};
+$("ex").onclick=()=>{box.value="L17110MH1973PLC019786\nAAA-1234\nU72200KA2O15PTC008234\nAB-1234";run()};
+$("clear").onclick=()=>{box.value="";run();box.focus()};
+run();
+</script>
+</body>
+</html>
